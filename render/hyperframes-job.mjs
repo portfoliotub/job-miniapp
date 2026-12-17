@@ -2,7 +2,21 @@
 // hyperframes-telegram-bot Worker, render with HyperFrames CLI, upload MP4.
 import fs from 'node:fs';
 import { spawnSync } from 'node:child_process';
-import { adaptHtml } from './hyperframes-adapter.mjs';
+import { adaptHtml, detectDuration } from './hyperframes-adapter.mjs';
+
+// Probe remote <video>/<audio> durations with ffprobe (best effort, 15s cap).
+function probeMediaDuration(html) {
+  let best = 0;
+  for (const tag of html.match(/<(?:video|audio)[^>]*>/gi) || []) {
+    const src = (tag.match(/src=["'](https?:[^"']+)["']/i) || [])[1];
+    if (!src) continue;
+    const r = spawnSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration',
+      '-of', 'csv=p=0', src], { encoding: 'utf8', timeout: 15000 });
+    const d = parseFloat(r.stdout);
+    if (isFinite(d) && d > best) best = d;
+  }
+  return best;
+}
 
 const WORKER = process.env.WORKER_URL || 'https://hyperframes-telegram-bot.1ravixo.workers.dev';
 const HEADERS = { 'User-Agent': 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36' };
@@ -16,12 +30,20 @@ export async function runHyperframesJob() {
 
   try {
     const meta = await (await fetch(`${WORKER}/job/${job.id}`, { headers: HEADERS })).json();
-    const duration = Math.min(20, Math.max(1, meta.duration || 20));
     const html = await (await fetch(`${WORKER}/job/${job.id}/html`, { headers: HEADERS })).text();
+    // Caption number overrides; otherwise auto-detect from the HTML itself.
+    let duration = meta.duration ? Math.min(20, Math.max(1, meta.duration)) : null;
+    let source = duration ? 'caption override' : null;
+    if (!duration) {
+      const det = detectDuration(html);
+      duration = det.duration; source = det.source;
+      const media = probeMediaDuration(html);
+      if (media > duration) { duration = Math.min(20, Math.max(1, media)); source = 'media element (ffprobe)'; }
+    }
     const adapted = adaptHtml(html, duration);
     fs.mkdirSync('hf-project', { recursive: true });
     fs.writeFileSync('hf-project/index.html', adapted.html);
-    console.log(`Rendering ${duration}s ${adapted.width}x${adapted.height} with HyperFrames...`);
+    console.log(`Rendering ${duration}s (${source}) ${adapted.width}x${adapted.height} with HyperFrames...`);
 
     const env = { ...process.env };
     if (!env.HYPERFRAMES_BROWSER_PATH) {
