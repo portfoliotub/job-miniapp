@@ -29,6 +29,18 @@ async function main() {
   const duration = meta.duration || 5;
 
   const html = await (await fetch(`${WORKER}/job/${job.id}/html`, { headers: HEADERS })).text();
+  // Dispatch ping from @Htmlvidbot (only exists to trigger this workflow
+  // instantly via this Worker's PAT): complete it with a 0.1s black clip
+  // instead of a real render.
+  if (html.includes('HF-DISPATCH-PING')) {
+    spawnSync('ffmpeg', ['-y', '-f', 'lavfi', '-i', 'color=black:s=320x240:d=0.1:r=10',
+      '-c:v', 'libx264', '-pix_fmt', 'yuv420p', 'job.mp4'], { stdio: 'ignore' });
+    const form = new FormData();
+    form.append('video', new Blob([fs.readFileSync('job.mp4')], { type: 'video/mp4' }), 'job.mp4');
+    await fetch(`${WORKER}/job/${job.id}/result`, { method: 'POST', body: form, headers: HEADERS });
+    console.log('Dispatch ping completed:', job.id);
+    return;
+  }
   fs.writeFileSync('job.html', html);
 
   // Sound: user-provided audio if the job has one. Otherwise convert.mjs
@@ -63,10 +75,12 @@ async function main() {
   console.log('Done:', job.id);
 }
 
-main()
-  .catch((e) => { console.error('old pipeline:', e); })
-  .then(async () => {
-    // Also process one queued @Htmlvidbot HyperFrames job (same cron).
-    try { const { runHyperframesJob } = await import('./hyperframes-job.mjs'); await runHyperframesJob(); }
-    catch (e) { console.error('hyperframes pipeline:', e); }
-  });
+// @Htmlvidbot HyperFrames jobs first (user is waiting in Telegram), then
+// the old pipeline. Each drains its whole queue in one run.
+(async () => {
+  const t0 = Date.now();
+  try { const { runHyperframesJobs } = await import('./hyperframes-job.mjs'); await runHyperframesJobs(); }
+  catch (e) { console.error('hyperframes pipeline:', e); }
+  console.log(`hyperframes phase: ${((Date.now() - t0) / 1000).toFixed(1)}s`);
+  await main().catch((e) => { console.error('old pipeline:', e); });
+})();

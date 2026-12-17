@@ -21,12 +21,20 @@ function probeMediaDuration(html) {
 const WORKER = process.env.WORKER_URL || 'https://hyperframes-telegram-bot.1ravixo.workers.dev';
 const HEADERS = { 'User-Agent': 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36' };
 
-export async function runHyperframesJob() {
-  const queue = await (await fetch(`${WORKER}/queue`, { headers: HEADERS })).json();
-  const job = (queue.jobs || []).find((j) => j.status === 'queued');
-  if (!job) { console.log('No queued jobs.'); return; }
-  const claim = await fetch(`${WORKER}/job/${job.id}/claim`, { method: 'POST', headers: HEADERS });
-  if (!claim.ok) { console.log('Claim failed:', claim.status); return; }
+export async function runHyperframesJobs() {
+  // Drain the whole queue in one Actions run (setup cost paid once).
+  for (;;) {
+    const queue = await (await fetch(`${WORKER}/queue`, { headers: HEADERS })).json();
+    const job = (queue.jobs || []).find((j) => j.status === 'queued');
+    if (!job) { console.log('No queued HyperFrames jobs.'); return; }
+    const claim = await fetch(`${WORKER}/job/${job.id}/claim`, { method: 'POST', headers: HEADERS });
+    if (!claim.ok) { console.log('Claim failed:', claim.status); return; }
+    await renderOne(job);
+  }
+}
+
+async function renderOne(job) {
+  const t0 = Date.now();
 
   try {
     const meta = await (await fetch(`${WORKER}/job/${job.id}`, { headers: HEADERS })).json();
@@ -47,11 +55,23 @@ export async function runHyperframesJob() {
 
     const env = { ...process.env };
     if (!env.HYPERFRAMES_BROWSER_PATH) {
-      try { const puppeteer = (await import('puppeteer')).default; env.HYPERFRAMES_BROWSER_PATH = puppeteer.executablePath(); } catch (e) {}
+      // Prefer the runner's preinstalled Chrome (no download); fall back to
+      // Puppeteer's bundled Chrome.
+      for (const c of ['/usr/bin/google-chrome', '/usr/bin/google-chrome-stable', '/usr/bin/chromium-browser', '/usr/bin/chromium']) {
+        if (fs.existsSync(c)) { env.HYPERFRAMES_BROWSER_PATH = c; break; }
+      }
+      if (!env.HYPERFRAMES_BROWSER_PATH) {
+        try { const puppeteer = (await import('puppeteer')).default; env.HYPERFRAMES_BROWSER_PATH = puppeteer.executablePath(); } catch (e) {}
+      }
     }
     console.log('Chrome:', env.HYPERFRAMES_BROWSER_PATH || '(hyperframes default)');
-    const r = spawnSync('npx', ['-y', 'hyperframes@0.10.46', 'render', 'hf-project',
-      '-o', 'hf-job.mp4', '--fps', '30'], { stdio: 'inherit', timeout: 20 * 60 * 1000, env });
+    // Locally installed CLI (render/package.json) beats npx download per run.
+    const localBin = 'node_modules/.bin/hyperframes';
+    const cmd = fs.existsSync(localBin) ? localBin : 'npx';
+    const args = fs.existsSync(localBin)
+      ? ['render', 'hf-project', '-o', 'hf-job.mp4', '--fps', '30', '--workers', 'auto']
+      : ['-y', 'hyperframes@0.10.46', 'render', 'hf-project', '-o', 'hf-job.mp4', '--fps', '30', '--workers', 'auto'];
+    const r = spawnSync(cmd, args, { stdio: 'inherit', timeout: 20 * 60 * 1000, env });
     if (r.status !== 0 || !fs.existsSync('hf-job.mp4')) throw new Error('hyperframes render failed');
 
     // Ensure an audio track exists (silent; no music, no speech) so Telegram
@@ -69,11 +89,11 @@ export async function runHyperframesJob() {
     form.append('video', new Blob([fs.readFileSync('hf-job.mp4')], { type: 'video/mp4' }), 'hf-job.mp4');
     const up = await fetch(`${WORKER}/job/${job.id}/result`, { method: 'POST', body: form, headers: HEADERS });
     if (!up.ok) throw new Error('result upload failed: ' + up.status);
-    console.log('Done:', job.id);
+    console.log(`Done: ${job.id} in ${((Date.now() - t0) / 1000).toFixed(1)}s`);
   } catch (e) {
     console.error(e);
     await fetch(`${WORKER}/job/${job.id}/fail`, { method: 'POST', headers: HEADERS }).catch(() => {});
-    process.exit(1);
   }
 }
-if (import.meta.url === `file://${process.argv[1]}`) runHyperframesJob();
+export const runHyperframesJob = runHyperframesJobs;
+if (import.meta.url === `file://${process.argv[1]}`) runHyperframesJobs();
