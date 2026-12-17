@@ -7,7 +7,7 @@ import { adaptHtml } from './hyperframes-adapter.mjs';
 const WORKER = process.env.WORKER_URL || 'https://hyperframes-telegram-bot.1ravixo.workers.dev';
 const HEADERS = { 'User-Agent': 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36' };
 
-async function main() {
+export async function runHyperframesJob() {
   const queue = await (await fetch(`${WORKER}/queue`, { headers: HEADERS })).json();
   const job = (queue.jobs || []).find((j) => j.status === 'queued');
   if (!job) { console.log('No queued jobs.'); return; }
@@ -23,23 +23,28 @@ async function main() {
     fs.writeFileSync('hf-project/index.html', adapted.html);
     console.log(`Rendering ${duration}s ${adapted.width}x${adapted.height} with HyperFrames...`);
 
+    const env = { ...process.env };
+    if (!env.HYPERFRAMES_BROWSER_PATH) {
+      try { const puppeteer = (await import('puppeteer')).default; env.HYPERFRAMES_BROWSER_PATH = puppeteer.executablePath(); } catch (e) {}
+    }
+    console.log('Chrome:', env.HYPERFRAMES_BROWSER_PATH || '(hyperframes default)');
     const r = spawnSync('npx', ['-y', 'hyperframes@0.10.46', 'render', 'hf-project',
-      '-o', 'job.mp4', '--fps', '30'], { stdio: 'inherit', timeout: 20 * 60 * 1000 });
-    if (r.status !== 0 || !fs.existsSync('job.mp4')) throw new Error('hyperframes render failed');
+      '-o', 'hf-job.mp4', '--fps', '30'], { stdio: 'inherit', timeout: 20 * 60 * 1000, env });
+    if (r.status !== 0 || !fs.existsSync('hf-job.mp4')) throw new Error('hyperframes render failed');
 
     // Ensure an audio track exists (silent; no music, no speech) so Telegram
     // treats it as a normal video everywhere.
     const probe = spawnSync('ffprobe', ['-v', 'error', '-select_streams', 'a',
-      '-show_entries', 'stream=codec_name', '-of', 'csv=p=0', 'job.mp4'], { encoding: 'utf8' });
+      '-show_entries', 'stream=codec_name', '-of', 'csv=p=0', 'hf-job.mp4'], { encoding: 'utf8' });
     if (!probe.stdout.trim()) {
-      const mux = spawnSync('ffmpeg', ['-y', '-i', 'job.mp4', '-f', 'lavfi',
+      const mux = spawnSync('ffmpeg', ['-y', '-i', 'hf-job.mp4', '-f', 'lavfi',
         '-i', 'anullsrc=channel_layout=stereo:sample_rate=44100',
-        '-c:v', 'copy', '-c:a', 'aac', '-shortest', 'job-audio.mp4'], { stdio: 'inherit' });
-      if (mux.status === 0) fs.renameSync('job-audio.mp4', 'job.mp4');
+        '-c:v', 'copy', '-c:a', 'aac', '-shortest', 'hf-job-audio.mp4'], { stdio: 'inherit' });
+      if (mux.status === 0) fs.renameSync('hf-job-audio.mp4', 'hf-job.mp4');
     }
 
     const form = new FormData();
-    form.append('video', new Blob([fs.readFileSync('job.mp4')], { type: 'video/mp4' }), 'job.mp4');
+    form.append('video', new Blob([fs.readFileSync('hf-job.mp4')], { type: 'video/mp4' }), 'hf-job.mp4');
     const up = await fetch(`${WORKER}/job/${job.id}/result`, { method: 'POST', body: form, headers: HEADERS });
     if (!up.ok) throw new Error('result upload failed: ' + up.status);
     console.log('Done:', job.id);
@@ -49,4 +54,4 @@ async function main() {
     process.exit(1);
   }
 }
-main();
+if (import.meta.url === `file://${process.argv[1]}`) runHyperframesJob();

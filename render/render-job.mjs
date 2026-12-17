@@ -63,4 +63,10 @@ async function main() {
   console.log('Done:', job.id);
 }
 
-main().catch((e) => { console.error(e); process.exit(1); });
+main()
+  .catch((e) => { console.error('old pipeline:', e); })
+  .then(async () => {
+    // Also process one queued @Htmlvidbot HyperFrames job (same cron).
+    try { const { runHyperframesJob } = await import('./hyperframes-job.mjs'); await runHyperframesJob(); }
+    catch (e) { console.error('hyperframes pipeline:', e); }
+  });
