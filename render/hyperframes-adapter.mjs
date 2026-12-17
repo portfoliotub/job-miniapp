@@ -7,15 +7,13 @@
 export function detectSize(html) {
   const vp = html.match(/<meta[^>]+name=["']viewport["'][^>]*content=["'][^"']*width=(\d+)[^"']*height=(\d+)/i);
   if (vp) return { width: +vp[1], height: +vp[2] };
-  const body = html.match(/body\s*\{[^}]*width:\s*(\d+)px[^}]*height:\s*(\d+)px/is)
-    || html.match(/body\s*\{[^}]*height:\s*(\d+)px[^}]*width:\s*(\d+)px/is);
-  if (body) {
-    const a = +body[1], b = +body[2];
-    // first regex width,height; second height,width — normalise by aspect of known sizes
-    return html.match(/body\s*\{[^}]*width:/is) && html.search(/body\s*\{[^}]*width:/is) < html.search(/body\s*\{[^}]*height:/is)
-      ? { width: a, height: b } : { width: b, height: a };
+  const block = (html.match(/(?:html\s*,\s*body|body|#stage|#scene|#root|\.stage)\s*\{([^}]*)\}/is) || [])[1];
+  if (block) {
+    const w = block.match(/(?:^|;)\s*width:\s*(\d+)px/i);
+    const h = block.match(/(?:^|;)\s*height:\s*(\d+)px/i);
+    if (w && h) return { width: +w[1], height: +h[1] };
   }
-  if (/1080\s*x\s*1920|9\s*\/\s*16|aspect-ratio:\s*9/i.test(html)) return { width: 1080, height: 1920 };
+  if (/1080\s*x\s*1920|9\s*[:\/]\s*16|aspect-ratio:\s*9/i.test(html)) return { width: 1080, height: 1920 };
   return { width: 1920, height: 1080 };
 }
 
@@ -25,7 +23,7 @@ export function detectSize(html) {
 // HyperFrames composition root data-duration which is authoritative.
 // Infinite loops contribute one loop (capped 10s) so a looping background
 // does not stretch a finite main animation. Fallback: 10s. Clamp 1..20s.
-const clampDur = (d) => Math.min(20, Math.max(1, Math.round(d * 100) / 100));
+const clampDur = (d) => Math.min(20, Math.max(3, Math.round(d * 100) / 100)); // auto floor 3s; caption override handled by caller
 function timeVal(tok) {
   const m = String(tok).trim().match(/^(-?[\d.]+)(ms|s)$/i);
   if (!m) return null;
@@ -129,15 +127,61 @@ export function detectDuration(html) {
     if (s > 0 && s <= 60) add(s, 'setTimeout');
   }
 
+
+  // 5b) JS-driven timelines (BEAT-style rAF scenes): named constants,
+  //     scene arrays, time thresholds. A 1s CSS transition must not win
+  //     over a 12s JS timeline that static CSS parsing cannot see.
+  const scriptText = [...html.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/gi)].map((m) => m[1]).join('\n');
+  const hasJsTimeline = /requestAnimationFrame|gsap|anime\s*\(|setInterval/.test(scriptText);
+  // const TOTAL = 12000 / const DURATION = 14 / let totalDurationMs = 14000
+  for (const m of scriptText.matchAll(/(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*([\d.]+)\s*(?:;|,|\n)/g)) {
+    const name = m[1], v = parseFloat(m[2]);
+    if (!/(total|duration|runtime|length|scene_?time|end_?time)/i.test(name)) continue;
+    if (/ms|millis/i.test(name) || v >= 1000) { if (v / 1000 >= 2 && v / 1000 <= 60) add(v / 1000, 'js constant ' + name); }
+    else if (v >= 2 && v <= 60) add(v, 'js constant ' + name);
+  }
+  // scene objects: {start:0,end:4} / {t:8,dur:4} / {start:8,duration:4}
+  for (const m of scriptText.matchAll(/\{[^{}]{0,200}?\}/g)) {
+    const o = m[0];
+    const start = parseFloat((o.match(/(?:start|t|at|from)\s*:\s*([\d.]+)/) || [])[1]);
+    const end = parseFloat((o.match(/(?:end|to|until)\s*:\s*([\d.]+)/) || [])[1]);
+    const dur = parseFloat((o.match(/(?:dur|duration|len|length)\s*:\s*([\d.]+)/) || [])[1]);
+    const norm = (x) => (x >= 1000 ? x / 1000 : x);
+    if (isFinite(end) && end > 0 && norm(end) <= 60) add(norm(end), 'js scene end');
+    else if (isFinite(start) && isFinite(dur) && norm(start) + norm(dur) <= 60) add(norm(start) + norm(dur), 'js scene start+dur');
+  }
+  // durations array named scenes/timeline: const scenes=[4,4,4] -> sum
+  for (const m of scriptText.matchAll(/(?:const|let|var)\s+\w*(?:scene|timeline|segment|beat)\w*\s*=\s*\[([\d.,\s]+)\]/gi)) {
+    const parts = m[1].split(',').map((x) => parseFloat(x)).filter((x) => isFinite(x) && x > 0);
+    if (parts.length >= 2) {
+      const sum = parts.reduce((a, b) => a + (b >= 1000 ? b / 1000 : b), 0);
+      if (sum >= 2 && sum <= 60) add(sum, 'js scene durations sum');
+    }
+  }
+  // rAF time thresholds: if (t >= 11.5) / elapsed > 12000
+  if (hasJsTimeline) {
+    for (const m of scriptText.matchAll(/(?:\bt|time|elapsed|sec|seconds|now)\s*(?:>=|>|===)\s*([\d.]+)/gi)) {
+      const v = parseFloat(m[1]);
+      const sec = v >= 1000 ? v / 1000 : v;
+      if (sec >= 2 && sec <= 20) add(sec, 'js time threshold');
+    }
+  }
+
   // 6) media elements with explicit duration hints
   for (const tag of html.match(/<(?:video|audio)[^>]*>/gi) || []) {
     const d = tag.match(/data-duration=["']([\d.]+)["']/i);
     if (d) add(parseFloat(d[1]), 'media data-duration');
   }
 
-  if (!candidates.length) return { duration: 10, source: 'fallback default' };
+  if (!candidates.length) return { duration: 10, source: 'fallback default', weak: true };
   candidates.sort((a, b) => b.end - a.end);
-  return { duration: clampDur(candidates[0].end), source: candidates[0].source };
+  const best = candidates[0];
+  // A lone <=1.5s hint (e.g. a CSS transition) on a JS-driven page is not
+  // the timeline length — treat as unknown. Runtime probe refines this.
+  if (best.end <= 1.5 && hasJsTimeline)
+    return { duration: 10, source: 'fallback (weak ' + best.source + ' ' + best.end + 's on JS page)', weak: true };
+  const weak = best.end < 3 || /transition|setTimeout/.test(best.source);
+  return { duration: clampDur(best.end), source: best.source, weak };
 }
 
 export function adaptHtml(html, duration) {
