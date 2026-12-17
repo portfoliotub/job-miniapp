@@ -18,7 +18,8 @@ function probeMediaDuration(html) {
   return best;
 }
 
-const WORKER = process.env.WORKER_URL || 'https://hyperframes-telegram-bot.1ravixo.workers.dev';
+// NOT WORKER_URL: the shared workflow sets that to the old bot's Worker.
+const WORKER = process.env.HF_WORKER_URL || 'https://hyperframes-telegram-bot.1ravixo.workers.dev';
 const HEADERS = { 'User-Agent': 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36' };
 
 export async function runHyperframesJobs() {
