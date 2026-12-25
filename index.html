@@ -980,6 +980,20 @@ async function loadVerification() {
   try {
     const rows = await sbSelect("freelancer_verification", { telegram_id: "eq." + me().id, limit: 1 });
     state.verification = (rows && rows.length) ? rows[0] : null;
+    // v171 (user order 2026-12-25): once the photos are sent, the
+    // «ارسال شد» screen stays until the review result is known — it
+    // never restarts from the intro. The verification row can lag
+    // behind (still none/rejected from an earlier round) while the
+    // newest verification_photos row is already pending, so the
+    // pending photos row wins over the stale row status.
+    if (state.verification && state.verification.video_status !== "approved" && state.verification.video_status !== "pending") {
+      try {
+        const photos = await sbSelect("verification_photos", { telegram_id: "eq." + me().id, select: "status,submitted_at", order: "submitted_at.desc", limit: 1 });
+        if (photos && photos.length && photos[0].status === "pending") {
+          state.verification = Object.assign({}, state.verification, { video_status: "pending" });
+        }
+      } catch (e2) {}
+    }
     return state.verification;
   } catch (e) {
     // A failed check must not lock the freelancer out of everything —
