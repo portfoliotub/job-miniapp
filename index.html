@@ -732,6 +732,38 @@
   .wiz-card-ico svg { width: 34px; height: 34px; }
   .wiz-card-txt { font-size: 15px; text-align: right; }
   .wiz-trust { background: #ffffff; border: 1px solid #dbe6f2; border-radius: 14px; padding: 11px 14px; margin: 4px 4px 0; font-size: 12.5px; line-height: 2; color: #33536f; box-shadow: 0 2px 8px rgba(10, 60, 110, 0.05); }
+  /* v170 (2026-12-25): premium verification graphics approved by the
+     user, same corporate-blue palette. Step pill, gradient-ring hero,
+     grouped step list, gradient CTA, camera scan overlay, seal ring. */
+  .wiz-header { justify-content: space-between; padding: 2px 4px 0; }
+  .wiz-header h2 { font-size: 15px; font-weight: 800; color: #0b1c30; }
+  .wiz-step-pill { background: #ffffff; color: #0a66c2; border: 1px solid #c9def3; border-radius: 999px; padding: 3px 11px; font-size: 11px; font-weight: 800; box-shadow: 0 2px 6px rgba(10, 60, 110, 0.06); }
+  .wiz-dots { margin: 12px 4px 18px; }
+  .wiz-dot { height: 4px; }
+  .wiz-dot.on { background: linear-gradient(90deg, #0a66c2, #2b8de0); }
+  .wiz-hero { width: 96px; height: 96px; border: none; background: conic-gradient(from 210deg, #0a66c2, #7db9e8, #e8f2fc, #0a66c2); box-shadow: 0 12px 24px rgba(10, 102, 194, 0.22); }
+  .wiz-hero svg { width: 84px; height: 84px; background: #ffffff; border-radius: 50%; padding: 16px; box-sizing: border-box; }
+  .wiz-title { font-size: 19px; margin-top: 14px; }
+  .wiz-group { background: #ffffff; border: 1px solid #e1ebf5; border-radius: 18px; box-shadow: 0 8px 20px rgba(10, 60, 110, 0.07); overflow: hidden; margin: 0 4px; }
+  .wiz-group .wiz-card { border: none; border-radius: 0; box-shadow: none; margin: 0; padding: 12px; }
+  .wiz-group .wiz-card + .wiz-card { border-top: 1px solid #eef3f8; }
+  .wiz-card-ico { width: 42px; height: 42px; border-radius: 13px; }
+  .wiz-card-txt { font-size: 13.5px; }
+  .wiz-card-sub { display: block; font-size: 11px; font-weight: 400; color: #5b718c; margin-top: 2px; }
+  .wiz-chev { color: #b7c9da; font-size: 18px; flex: none; }
+  .wiz-check { position: static; width: 23px; height: 23px; border: none; flex: none; font-size: 12px; }
+  .wiz-privacy { text-align: center; color: #5b718c; font-size: 11px; margin: 13px 0 0; }
+  .wiz-btn { background: linear-gradient(135deg, #0a66c2, #2b8de0); border-radius: 15px; box-shadow: 0 12px 22px rgba(10, 102, 194, 0.32); }
+  .wiz-btn-ghost { background: transparent; border: none; box-shadow: none; }
+  .wiz-cam-frame { border-radius: 22px; box-shadow: 0 14px 28px rgba(10, 40, 80, 0.22); }
+  .wiz-scan { position: absolute; top: 50%; left: 16px; right: 16px; height: 2px; background: linear-gradient(90deg, transparent, #7db9e8, transparent); opacity: .85; pointer-events: none; }
+  .wiz-cam-label { position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%); background: rgba(10, 25, 45, 0.55); color: #ffffff; border: 1px solid rgba(255, 255, 255, 0.25); border-radius: 999px; padding: 4px 12px; font-size: 11px; white-space: nowrap; pointer-events: none; }
+  .wiz-chips { display: flex; justify-content: center; gap: 6px; margin-top: 12px; flex-wrap: wrap; }
+  .wiz-chips span { background: #ffffff; border: 1px solid #e1ebf5; border-radius: 999px; padding: 5px 11px; font-size: 11px; color: #33536f; box-shadow: 0 2px 6px rgba(10, 60, 110, 0.05); }
+  .wiz-cam-btn { width: 74px; height: 74px; box-shadow: 0 12px 24px rgba(10, 102, 194, 0.28); }
+  .wiz-cam-btn svg { width: 56px; height: 56px; background: linear-gradient(135deg, #0a66c2, #2b8de0); border-radius: 50%; padding: 14px; box-sizing: border-box; stroke: #ffffff; }
+  .wiz-seal { width: 96px; height: 96px; margin: 10px auto 4px; border-radius: 50%; background: conic-gradient(from 210deg, #1faa59, #7fd6a4, #e6f4ea, #1faa59); display: flex; align-items: center; justify-content: center; box-shadow: 0 12px 24px rgba(31, 170, 89, 0.24); }
+  .wiz-seal svg { width: 84px; height: 84px; background: #ffffff; border-radius: 50%; padding: 18px; box-sizing: border-box; }
 </style>
 </head>
 <body>
@@ -4523,43 +4555,48 @@ function wizCameraSvg() {
 function wizProfileOutlineSvg() {
   return '<svg viewBox="0 0 100 130" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M40 122C30 100 22 78 24 54 26 28 36 8 54 8c18 0 30 14 32 34 0 6 2 10 6 14 3 4 1 8-3 9 2 3 0 6-4 7 2 4-1 7-6 8-7 4-13 8-15 16-1 8-2 16-2 26"/><path d="M56 50c6 0 8 8 2 10"/></svg>';
 }
-function wizCard(label, svg) {
-  return '<div class="wiz-card"><div class="wiz-card-ico">' + svg + '</div><div class="wiz-card-txt">' + label + '</div></div>';
+function wizCard(label, svg, sub) {
+  return '<div class="wiz-card"><div class="wiz-card-ico">' + svg + '</div><div class="wiz-card-txt">' + label + (sub ? '<span class="wiz-card-sub">' + sub + '</span>' : '') + '</div><span class="wiz-chev">‹</span></div>';
 }
 function wizDoneCard(label, svg) {
-  return '<div class="wiz-card"><div class="wiz-card-ico-wrap"><div class="wiz-card-ico">' + svg + '</div><span class="wiz-check">✓</span></div><div class="wiz-card-txt">' + label + '</div></div>';
+  return '<div class="wiz-card"><div class="wiz-card-ico">' + svg + '</div><div class="wiz-card-txt">' + label + '<span class="wiz-card-sub">ثبت شد</span></div><span class="wiz-check">✓</span></div>';
 }
 function wizardHtml(w) {
   const step = w.wizard || 1;
   const labels = ["مرحله ۱ از ۵", "مرحله ۲ از ۵", "مرحله ۳ از ۵", "مرحله ۴ از ۵", "مرحله ۵ از ۵"];
   // v152 (user order 2026-11-22): no back arrow, no ✕ — the header
   // is only the title on every step.
-  let h = '<div class="wiz-header"><h2>احراز هویت</h2></div>' +
-    '<div class="wiz-progress" id="wiz-step-label">' + labels[step - 1] + '</div>' +
+  let h = '<div class="wiz-header"><h2>احراز هویت</h2><span class="wiz-step-pill" id="wiz-step-label">' + labels[step - 1] + '</span></div>' +
     '<div class="wiz-dots">' + [1, 2, 3, 4, 5].map(function (i) { return '<span class="wiz-dot' + (i <= step ? ' on' : '') + '"></span>'; }).join('') + '</div>';
   if (step === 1) {
     h += '<div class="wiz-hero">' + wizShieldSvg() + '</div>' +
-      '<div class="wiz-title">احراز هویت امن</div>' +
-      '<p class="wiz-sub">برای اعتماد کارفرما و دریافت پروژه، هویتت را در چند قدم کوتاه تأیید کن.</p>' +
-      wizCard('۱. عکس تمام‌رخ', wizFaceFrontSvg()) +
-      wizCard('۲. عکس نیم‌رخ', wizFaceProfileSvg()) +
-      '<div class="wiz-trust">✓ نشان تأیید روی پروفایل<br>✓ اعتماد بیشتر کارفرما<br>🔒 اطلاعاتت محرمانه می‌ماند</div>' +
-      '<button class="wiz-btn" type="button" id="verify-wizard-start">شروع</button>' +
+      '<div class="wiz-title">هویتت را تأیید کن</div>' +
+      '<p class="wiz-sub">نشان تأیید می‌گیری و کارفرما با خیال راحت پروژه‌اش را به تو می‌سپارد.</p>' +
+      '<div class="wiz-group">' +
+      wizCard('عکس تمام‌رخ', wizFaceFrontSvg(), 'روبه‌روی دوربین، نور کافی') +
+      wizCard('عکس نیم‌رخ', wizFaceProfileSvg(), 'سر به سمت راست بچرخد') +
+      '</div>' +
+      '<p class="wiz-privacy">🔒 عکس‌ها فقط برای بررسی هویت استفاده می‌شوند</p>' +
+      '<button class="wiz-btn" type="button" id="verify-wizard-start">شروع احراز هویت ←</button>' +
       '<button class="wiz-btn-ghost" type="button" id="verify-switch-role">تغییر نقش</button>';
   } else if (step === 2) {
     h += '<div class="wiz-title">عکس تمام‌رخ</div>' +
-      '<div class="wiz-cam-frame"><video id="cam-video" autoplay playsinline muted></video><div class="cam-oval" id="cam-oval"></div></div>' +
+      '<div class="wiz-cam-frame"><video id="cam-video" autoplay playsinline muted></video><div class="cam-oval" id="cam-oval"></div><span class="wiz-scan"></span><span class="wiz-cam-label">در حال تشخیص چهره…</span></div>' +
+      '<div class="wiz-chips"><span>نور کافی</span><span>بدون عینک آفتابی</span><span>پس‌زمینه ساده</span></div>' +
       '<p class="cam-hint" id="cam-hint"></p>' +
       '<button class="wiz-cam-btn" type="button" id="verify-capture" aria-label="گرفتن عکس">' + wizCameraSvg() + '</button>';
   } else if (step === 3) {
     h += '<div class="wiz-hero">' + wizTurnSvg() + '</div>' +
       '<div class="wiz-title">راهنمای عکس نیم‌رخ</div>' +
-      wizCard('۱. سر خود را به سمت راست بچرخانید', wizTurnHeadSvg()) +
-      wizCard('۲. گوش و خط فک مشخص باشد', wizEarSvg()) +
+      '<div class="wiz-group">' +
+      wizCard('سر خود را به سمت راست بچرخانید', wizTurnHeadSvg(), 'آرام و کامل بچرخان') +
+      wizCard('گوش و خط فک مشخص باشد', wizEarSvg(), 'موها روی صورت نباشد') +
+      '</div>' +
       '<button class="wiz-btn" type="button" id="verify-wizard-continue">ادامه</button>';
   } else if (step === 4) {
     h += '<div class="wiz-title">عکس نیم‌رخ</div>' +
-      '<div class="wiz-cam-frame"><video id="cam-video" autoplay playsinline muted></video><div id="cam-profile-outline">' + wizProfileOutlineSvg() + '</div></div>' +
+      '<div class="wiz-cam-frame"><video id="cam-video" autoplay playsinline muted></video><div id="cam-profile-outline">' + wizProfileOutlineSvg() + '</div><span class="wiz-scan"></span><span class="wiz-cam-label">گوش و خط فک مشخص باشد</span></div>' +
+      '<div class="wiz-chips"><span>نور کافی</span><span>سر به سمت راست</span><span>پس‌زمینه ساده</span></div>' +
       '<p class="cam-hint" id="cam-hint"></p>' +
       '<button class="wiz-cam-btn" type="button" id="verify-capture" aria-label="گرفتن عکس">' + wizCameraSvg() + '</button>';
     if (w.profile) h += '<p class="wiz-note">در حال ارسال…</p>';
@@ -4567,9 +4604,11 @@ function wizardHtml(w) {
   } else {
     h += '<div class="wiz-seal">' + wizSealSvg() + '</div>' +
       '<div class="wiz-title">ارسال شد برای بررسی پشتیبانی</div>' +
-      wizDoneCard('۱. عکس تمام‌رخ ثبت شد', wizFaceFrontSvg()) +
-      wizDoneCard('۲. عکس نیم‌رخ ثبت شد', wizFaceProfileSvg()) +
-      '<p class="wiz-note">نتیجه پس از بررسی پشتیبانی اعلام می‌شود</p>';
+      '<div class="wiz-group">' +
+      wizDoneCard('عکس تمام‌رخ', wizFaceFrontSvg()) +
+      wizDoneCard('عکس نیم‌رخ', wizFaceProfileSvg()) +
+      '</div>' +
+      '<p class="wiz-note">نتیجه پس از بررسی پشتیبانی با پیام ربات اعلام می‌شود<br>⏱️ بررسی معمولاً کمتر از ۲۴ ساعت طول می‌کشد</p>';
   }
   return h;
 }
