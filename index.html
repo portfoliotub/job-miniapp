@@ -634,6 +634,53 @@
   .freelancer-profile .fp-link { display: block; color: var(--link); text-decoration: none; font-size: 13.5px; word-break: break-all; }
   .freelancer-profile .meta-row { justify-content: center; }
   .card-head.profile-link { cursor: pointer; }
+  /* v164 (2026-12-25): warm YouTube design chosen by the user.
+     Brand palette replaces the Telegram-theme defaults: cream
+     background, white warm-bordered cards, red-to-orange primary
+     actions. Layout and behaviour are unchanged. */
+  :root {
+    --bg: #ffffff;
+    --text: #2a1408;
+    --hint: #96755f;
+    --link: #e62117;
+    --button: #e62117;
+    --button-text: #ffffff;
+    --secondary-bg: #fff7f2;
+    --separator: #ffe4d6;
+    --destructive: #cc2929;
+  }
+  body { background: var(--secondary-bg); }
+  .card, .job-row, .pending-row, .role-card {
+    border: 1px solid var(--separator);
+    border-radius: 16px;
+    box-shadow: 0 2px 8px rgba(230, 90, 20, 0.06);
+  }
+  .profile-card { border-radius: 20px; box-shadow: 0 8px 24px rgba(230, 90, 20, 0.10); }
+  .btn {
+    background: linear-gradient(135deg, #ff3d00, #ff9100);
+    border-radius: 14px;
+    box-shadow: 0 6px 16px rgba(255, 61, 0, 0.28);
+  }
+  .btn-secondary, .btn-ghost {
+    background: var(--bg);
+    color: var(--text);
+    border: 1px solid var(--separator);
+    box-shadow: none;
+  }
+  .btn-ghost { color: var(--link); }
+  .banner-wrap { background: linear-gradient(135deg, #e62117 0%, #ff5722 55%, #ff9100 100%); }
+  .avatar-empty { background: #e62117; }
+  .name-edit { color: #e62117; }
+  .name-input { border-color: var(--separator); }
+  .role-badge { color: #e62117; background: #ffe9e5; }
+  .chip { background: #ffe9e5; color: #e62117; }
+  .stat { background: #fff3ea; border: 1px solid var(--separator); border-radius: 13px; }
+  .onb-tile { background: linear-gradient(135deg, #ff3d00, #ff9100); box-shadow: 0 6px 16px rgba(255, 61, 0, 0.35); }
+  .onb-seg.on { background: #e62117; }
+  .tile-blue, .tile-green, .tile-purple, .tile-orange, .tile-teal { background: linear-gradient(135deg, #ff3d00, #ff9100); }
+  nav#tabs { background: #ffffff; border-top: 1px solid var(--separator); box-shadow: 0 -4px 16px rgba(230, 90, 20, 0.08); }
+  nav#tabs button.active { color: #e62117; }
+  input:focus, select:focus, textarea:focus { box-shadow: 0 0 0 2px #ff9100; }
 </style>
 </head>
 <body>
