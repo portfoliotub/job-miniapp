@@ -764,6 +764,16 @@
   .wiz-cam-btn svg { width: 56px; height: 56px; background: linear-gradient(135deg, #0a66c2, #2b8de0); border-radius: 50%; padding: 14px; box-sizing: border-box; stroke: #ffffff; }
   .wiz-seal { width: 96px; height: 96px; margin: 10px auto 4px; border-radius: 50%; background: conic-gradient(from 210deg, #1faa59, #7fd6a4, #e6f4ea, #1faa59); display: flex; align-items: center; justify-content: center; box-shadow: 0 12px 24px rgba(31, 170, 89, 0.24); }
   .wiz-seal svg { width: 84px; height: 84px; background: #ffffff; border-radius: 50%; padding: 18px; box-sizing: border-box; }
+  /* v172 (2026-12-25): profile header layout from the user's reference
+     image — full-bleed banner across the card top, large rounded-square
+     avatar overlapping the banner's bottom edge by half, name below. */
+  .card.profile-card { padding: 0; }
+  .profile-card .banner-wrap { border-radius: 0; aspect-ratio: 16 / 5; width: 100%; }
+  .profile-card .card-head { margin: 0 0 14px; padding: 0 14px; }
+  .profile-card .avatar-wrap { margin-top: -62px; }
+  .profile-card .card-head .avatar { width: 124px; height: 124px; border-radius: 34px; font-size: 48px; box-shadow: 0 0 0 4px #ffffff, 0 12px 26px rgba(10, 40, 80, 0.18); }
+  .profile-card .card-head .avatar-photo { border-radius: 34px; }
+  .profile-card .card-title { margin-top: 12px; }
 </style>
 </head>
 <body>
