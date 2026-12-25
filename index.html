@@ -681,6 +681,9 @@
   nav#tabs { background: #ffffff; border-top: 1px solid var(--separator); box-shadow: 0 -4px 16px rgba(10, 60, 110, 0.07); }
   nav#tabs button.active { color: #0a66c2; }
   input:focus, select:focus, textarea:focus { box-shadow: 0 0 0 2px #2b8de0; }
+  /* v166 (2026-12-25): no border box around the job title row inside
+     a my-jobs card (user screenshot). */
+  .my-job-card .job-row { border: none; box-shadow: none; }
 </style>
 </head>
 <body>
